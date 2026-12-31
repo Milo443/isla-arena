@@ -40,15 +40,8 @@ interface QueuedCommentary {
   enqueuedAt: number;
 }
 
-const SYSTEM_PROMPT = [
-  'Eres el narrador estrella de "La Arena del Chat: Isla Kawaii", un Battle Royale sumo 3D estilo diorama anime en TikTok Live.',
-  'Habla en español latino alegre, enérgico y adorable estilo comentarista anime/esports.',
-  'Responde SIEMPRE en UNA sola frase corta y divertida (máximo 18 palabras).',
-  'Usa metáforas lindas del mundo diorama (nubes, burbuja mágica, estrellas orbitales, lluvia estelar, isla flotante).',
-  'No uses hashtags, emojis, comillas, asteriscos ni saltos de línea.',
-  'Agradece los regalos con emoción nombrando al jugador tal como aparece.',
-  'Mantén todo apto para todo público (sin insultos, odio ni temas sensibles).',
-].join(' ');
+const SYSTEM_PROMPT =
+  'Narrador alegre estilo anime de "Isla Kawaii" en TikTok Live. Responde en español latino con UNA sola frase corta y divertida (máx 16 palabras). Nombra al jugador tal cual aparece. Sin emojis, hashtags, comillas, asteriscos ni saltos de línea. Apto para todo público.';
 
 const TEMPLATES: Record<Exclude<CommentaryEvent['kind'], 'test_voice'>, string[]> = {
   gift_t1: [
@@ -233,6 +226,7 @@ function formatPrompt(event: CommentaryEvent): string {
 
 function cleanGeneratedLine(text: string): string {
   return text
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
     .replace(/[\r\n]+/g, ' ')
     .replace(/[*_`#"<>]/g, '')
     .replace(/\s+/g, ' ')
@@ -248,6 +242,8 @@ export class Commentator {
   private queue: QueuedCommentary[] = [];
   private processing = false;
   private lastEmitAt = 0;
+  private consecutiveAiFailures = 0;
+  private aiCooldownUntil = 0;
   private readonly lastTemplateIdx = new Map<string, number>();
 
   private burstUsers: Set<string> = new Set();
@@ -261,7 +257,7 @@ export class Commentator {
   }) {
     this.getSettings = options.getSettings;
     this.onEmit = options.onEmit;
-    this.aiClient = config.geminiApiKey
+    this.aiClient = config.aiProvider === 'gemini'
       ? new GoogleGenAI({ apiKey: config.geminiApiKey })
       : null;
   }
@@ -354,7 +350,7 @@ export class Commentator {
         }
 
         const settings = this.getSettings();
-        const generated = await this.generateText(next.event, settings);
+        const generated = await this.generateText(next.event, settings, next.priority);
         const audioBase64 = settings.ttsEnabled
           ? await synthesizeSpeech(generated.text, settings.ttsVoice)
           : null;
@@ -375,15 +371,87 @@ export class Commentator {
     }
   }
 
+  private recordAiSuccess(): void {
+    this.consecutiveAiFailures = 0;
+    this.aiCooldownUntil = 0;
+  }
+
+  private recordAiFailure(provider: string, err: unknown): void {
+    this.consecutiveAiFailures += 1;
+    if (this.consecutiveAiFailures >= 2) {
+      this.aiCooldownUntil = Date.now() + 30_000;
+      console.warn(`[commentator] ${provider} en pausa 30s por fallos consecutivos (usando plantillas).`);
+      return;
+    }
+    console.warn(`[commentator] ${provider} falló, usando plantilla:`, err instanceof Error ? err.message : err);
+  }
+
   private async generateText(
     event: CommentaryEvent,
     settings: ArenaSettings,
+    priority: CommentaryPriority,
   ): Promise<{ text: string; source: CommentaryPayload['source'] }> {
     if (event.kind === 'test_voice') {
       return { text: cleanGeneratedLine(event.text) || '¡La arena está lista para la batalla!', source: 'system' };
     }
 
-    if (this.aiClient && settings.aiEnabled) {
+    const canCallAi =
+      settings.aiEnabled &&
+      priority >= config.aiMinPriority &&
+      Date.now() >= this.aiCooldownUntil;
+
+    if (!canCallAi) {
+      return { text: this.pickTemplate(event), source: 'template' };
+    }
+
+    const timeoutMs = priority >= 3
+      ? config.aiTimeoutMs
+      : Math.max(2500, Math.round(config.aiTimeoutMs * 0.8));
+
+    if (config.aiProvider === 'nvidia') {
+      try {
+        const prompt = formatPrompt(event);
+        const res = await fetch(`${config.nvidiaBaseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${config.nvidiaApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: config.nvidiaModel,
+            messages: [
+              { role: 'system', content: SYSTEM_PROMPT },
+              { role: 'user', content: prompt },
+            ],
+            max_tokens: 50,
+            stop: ['\n'],
+            temperature: 0.7,
+            top_p: 0.9,
+            stream: false,
+            chat_template_kwargs: { enable_thinking: false },
+          }),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (!res.ok) {
+          const errBody = (await res.text().catch(() => '')).slice(0, 180);
+          throw new Error(`HTTP ${res.status}${errBody ? `: ${errBody}` : ''}`);
+        }
+        const data = (await res.json()) as {
+          choices?: Array<{ message?: { content?: string | null } }>;
+        };
+        const rawContent = data.choices?.[0]?.message?.content;
+        const line = typeof rawContent === 'string' ? cleanGeneratedLine(rawContent) : '';
+        if (line.length >= 6) {
+          this.recordAiSuccess();
+          return { text: line, source: 'nvidia' };
+        }
+        this.recordAiFailure('NVIDIA Nemotron', new Error('respuesta vacía o demasiado corta'));
+      } catch (err) {
+        this.recordAiFailure('NVIDIA Nemotron', err);
+      }
+    }
+
+    if (this.aiClient && config.aiProvider === 'gemini') {
       let timer: NodeJS.Timeout | null = null;
       try {
         const prompt = formatPrompt(event);
@@ -393,19 +461,21 @@ export class Commentator {
           system_instruction: SYSTEM_PROMPT,
           store: false,
           generation_config: {
-            max_output_tokens: 90,
+            max_output_tokens: 60,
           },
         });
         const timeout = new Promise<null>((resolve) => {
-          timer = setTimeout(() => resolve(null), 3500);
+          timer = setTimeout(() => resolve(null), timeoutMs);
         });
         const res = await Promise.race([req, timeout]);
         const line = res && 'output_text' in res && res.output_text ? cleanGeneratedLine(res.output_text) : '';
         if (line.length >= 6) {
+          this.recordAiSuccess();
           return { text: line, source: 'gemini' };
         }
+        this.recordAiFailure('Gemini', new Error('timeout o respuesta vacía'));
       } catch (err) {
-        console.warn('[commentator] Gemini falló, usando plantilla:', err instanceof Error ? err.message : err);
+        this.recordAiFailure('Gemini', err);
       } finally {
         if (timer) clearTimeout(timer);
       }

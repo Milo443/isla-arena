@@ -7,7 +7,7 @@ Juego interactivo **100% automático (desatendido)** para directos verticales de
 - **Audio Procedural y Voces Únicas**:
   - Música de fondo **8-bit chiptune** 100% procedural (0% copyright) con 3 estados (`normal`, `urgent`, `boss`) y *auto-ducking* cuando habla el narrador.
   - Sonido de rebote anime `"kya~!"` / `"kyu~!"` sintetizado con tono, formante e inflexión únicos por cada personaje.
-  - **Comentarista IA en español**: combina **Gemini (`gemini-3.5-flash-lite`)** con **Edge TTS** (`es-MX-JorgeNeural`), con plantillas adorables de respaldo sin API key y fallback de voz del navegador.
+  - **Comentarista IA en español**: soporta **NVIDIA Nemotron (`nvidia/nemotron-3.5-lightning-30b-a3b`)** o **Gemini (`gemini-3.5-flash-lite`)** con **Edge TTS** (`es-MX-DaliaNeural` con tono cute `+24Hz` / `+12%`), plantillas adorables de respaldo sin API key y fallback de voz del navegador.
 - **Retención y Mecánicas Dinámicas**:
   - **Comandos de chat**: `!dash` (o `bum`), `!salto`, `!foco`, `!color <color>`, `!gorro` y votos `1`/`2`/`3` para elegir el modificador de la siguiente ronda.
   - **Modos rotativos**: Clásico, **Boss Raid** (Rey Slime Minish 2200 HP), **Equipos** (Sakura vs Cielo) y modificadores votados (**Hielo**, **Gravedad Baja**, **Bombas**).
@@ -66,10 +66,17 @@ Copia `.env.example` a `.env` si quieres personalizar variables:
 | `ADMIN_PASSWORD` | *(vacío)* | Contraseña opcional (HTTP Basic Auth) para `/admin` y WS admin |
 | `TIKTOK_USERNAME` | *(vacío)* | Usuario TikTok Live para auto-conectar (sin `@`) |
 | `TIKTOK_SIGN_API_KEY` | *(vacío)* | API Key opcional de EulerStream para reducir *rate limits* en 24/7 |
-| `GEMINI_API_KEY` | *(vacío)* | API Key opcional de Gemini (sin clave usa plantillas ES) |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Modelo Gemini para narraciones dinámicas |
+| `NVIDIA_API_KEY` | *(vacío)* | API Key de NVIDIA NIM para usar Nemotron como narrador principal |
+| `NVIDIA_MODEL` | `nvidia/nemotron-3.5-lightning-30b-a3b` | Modelo NVIDIA Nemotron para narraciones rápidas |
+| `NVIDIA_BASE_URL` | `https://integrate.api.nvidia.com/v1` | Endpoint OpenAI-compatible de NVIDIA NIM |
+| `GEMINI_API_KEY` | *(vacío)* | API Key opcional de Gemini (alternativa si no usas `NVIDIA_API_KEY`) |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Modelo Gemini alternativo |
+| `AI_TIMEOUT_MS` | `8500` | Timeout máximo (ms) para llamadas al narrador IA |
+| `AI_MIN_PRIORITY` | `2` | Prioridad mínima para llamar a la IA (`1`=todo, `2`=T2–T4/hitos, `3`=solo épicos) |
 | `TTS_ENABLED` | `true` | Activa/desactiva voz neuronal Edge TTS |
-| `TTS_VOICE` | `es-MX-JorgeNeural` | Voz de Edge TTS |
+| `TTS_VOICE` | `es-MX-DaliaNeural` | Voz femenina neuronal de Edge TTS (también puedes usar `es-CO-SalomeNeural`, `es-PE-CamilaNeural`, `es-MX-JorgeNeural`) |
+| `TTS_PITCH` | `+24Hz` | Tono de la voz Edge TTS (valores mayores = más aguda/cute) |
+| `TTS_RATE` | `+12%` | Velocidad de la voz Edge TTS |
 | `MIN_BOTS` | `8` | Mínimo de personajes en la arena (auto-fill) |
 | `ROUND_DURATION_SEC` | `75` | Duración de cada ronda en segundos |
 | `MUSIC_ENABLED` | `true` | Música 8-bit procedural en el overlay |

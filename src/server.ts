@@ -150,8 +150,9 @@ function buildStatus(): ServerStatus {
   return {
     tiktok: tiktok.getState(),
     settings: { ...settings },
-    geminiConfigured: Boolean(config.geminiApiKey),
-    geminiModel: config.geminiModel,
+    aiConfigured: config.aiConfigured,
+    aiProvider: config.aiProvider,
+    aiModel: config.aiModel,
     overlayClients,
     adminClients,
     happyHour,
@@ -169,7 +170,11 @@ const commentator = new Commentator({
     broadcast({ type: 'commentary', commentary });
     pushLog(
       'commentary',
-      commentary.source === 'gemini' ? 'IA' : commentary.source === 'system' ? 'VOZ' : 'NARRADOR',
+      commentary.source === 'nvidia' || commentary.source === 'gemini'
+        ? 'IA'
+        : commentary.source === 'system'
+          ? 'VOZ'
+          : 'NARRADOR',
       commentary.text,
     );
   },
@@ -352,7 +357,7 @@ function handleAdminCommand(cmd: AdminCommand): void {
       if (cmd.settings) {
         if (typeof cmd.settings.botsEnabled === 'boolean') settings.botsEnabled = cmd.settings.botsEnabled;
         if (typeof cmd.settings.aiEnabled === 'boolean') {
-          settings.aiEnabled = cmd.settings.aiEnabled && Boolean(config.geminiApiKey);
+          settings.aiEnabled = cmd.settings.aiEnabled && config.aiConfigured;
         }
         if (typeof cmd.settings.ttsEnabled === 'boolean') settings.ttsEnabled = cmd.settings.ttsEnabled;
         if (typeof cmd.settings.musicEnabled === 'boolean') settings.musicEnabled = cmd.settings.musicEnabled;
@@ -661,7 +666,12 @@ server.listen(config.port, config.host, () => {
   console.log(`\n🔥 La Arena del Chat lista en http://${displayHost}:${config.port} (bind: ${config.host})`);
   console.log(`   • Panel & Simulador : http://${displayHost}:${config.port}/admin${config.adminPassword ? ' (protegido con Basic Auth)' : ''}`);
   console.log(`   • Overlay OBS 9:16  : http://${displayHost}:${config.port}/overlay`);
-  console.log(`   • Gemini IA         : ${config.geminiApiKey ? `Activo (${config.geminiModel})` : 'Sin API key (usando plantillas ES)'}`);
+  const aiSummary = config.aiProvider === 'nvidia'
+    ? `Activo (NVIDIA: ${config.aiModel})`
+    : config.aiProvider === 'gemini'
+      ? `Activo (Gemini: ${config.aiModel})`
+      : 'Sin API key (usando plantillas ES)';
+  console.log(`   • Narrador IA       : ${aiSummary}`);
   console.log(`   • Edge TTS          : ${settings.ttsEnabled ? `Activo (${settings.ttsVoice})` : 'Desactivado'}`);
   console.log(`   • EulerStream Key   : ${config.tiktokSignApiKey ? 'Configurada' : 'Pública (sin API key)'}\n`);
 

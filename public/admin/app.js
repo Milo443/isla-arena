@@ -125,8 +125,8 @@
       happyHourBtn.classList.toggle('btn-t2', !status.happyHour);
     }
 
-    geminiBadge.textContent = status.geminiConfigured
-      ? `Gemini: ${status.geminiModel}`
+    geminiBadge.textContent = status.aiConfigured
+      ? `${status.aiProvider === 'nvidia' ? 'NVIDIA' : 'Gemini'}: ${status.aiModel}`
       : 'Plantillas ES (Sin API Key)';
 
     if (status.arena) {

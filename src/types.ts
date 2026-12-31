@@ -62,7 +62,7 @@ export interface CommentaryPayload {
   text: string;
   mood: CommentaryMood;
   priority: CommentaryPriority;
-  source: 'gemini' | 'template' | 'system';
+  source: 'nvidia' | 'gemini' | 'template' | 'system';
   audioBase64: string | null;
   createdAt: number;
 }
@@ -130,8 +130,9 @@ export interface ArenaStatusSnapshot {
 export interface ServerStatus {
   tiktok: TikTokStatus;
   settings: ArenaSettings;
-  geminiConfigured: boolean;
-  geminiModel: string;
+  aiConfigured: boolean;
+  aiProvider: 'nvidia' | 'gemini' | 'none';
+  aiModel: string;
   overlayClients: number;
   adminClients: number;
   happyHour: boolean;

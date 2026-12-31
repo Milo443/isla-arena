@@ -31,12 +31,16 @@ function getCache(key: string): string | undefined {
 export async function synthesizeSpeech(
   text: string,
   voice: string = config.ttsVoice,
+  pitch: string = config.ttsPitch,
+  rate: string = config.ttsRate,
 ): Promise<string | null> {
   const cleanText = text.trim();
   if (!cleanText) return null;
 
   const targetVoice = voice.trim() || config.ttsVoice;
-  const cacheKey = `${targetVoice}:${cleanText}`;
+  const targetPitch = pitch.trim() || config.ttsPitch;
+  const targetRate = rate.trim() || config.ttsRate;
+  const cacheKey = `${targetVoice}:${targetPitch}:${targetRate}:${cleanText}`;
   const cached = getCache(cacheKey);
   if (cached) return cached;
 
@@ -50,8 +54,8 @@ export async function synthesizeSpeech(
     const work = (async (): Promise<string | null> => {
       await tts.setMetadata(targetVoice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
       const { audioStream } = tts.toStream(cleanText, {
-        rate: '+8%',
-        pitch: '+2Hz',
+        rate: targetRate,
+        pitch: targetPitch,
       });
 
       const chunks: Buffer[] = [];

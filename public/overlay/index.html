@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>La Arena del Chat — Isla Kawaii 3D (OBS 9:16)</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff9ebb'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/overlay/styles.css" />
+  </head>
+  <body>
+    <div id="viewport">
+      <div id="stage">
+        <!-- Layered Canvases: WebGL 3D Diorama + crisp 2D projected HUD -->
+        <canvas id="arenaCanvas" width="1080" height="1920"></canvas>
+        <canvas id="hudCanvas" width="1080" height="1920"></canvas>
+
+        <!-- TOP HUD (~15%) -->
+        <header class="top-hud">
+          <div class="hud-stats-row">
+            <div class="stat-pill round-pill">
+              <span class="pill-label">RONDA</span>
+              <span id="roundNumber" class="pill-value">#1</span>
+            </div>
+            <div class="stat-pill timer-pill" id="timerPill">
+              <span class="pill-label">TIEMPO</span>
+              <span id="timerValue" class="pill-value">75s</span>
+            </div>
+            <div class="stat-pill alive-pill">
+              <span class="pill-label">EN PIE</span>
+              <span id="aliveValue" class="pill-value">8</span>
+            </div>
+          </div>
+
+          <div class="hall-of-fame">
+            <div class="hof-title">✨ SALÓN DE LA FAMA ✨</div>
+            <div class="hof-cards" id="hofCards">
+              <div class="hof-card rank-1">
+                <span class="hof-medal">🥇</span>
+                <span class="hof-name">---</span>
+                <span class="hof-wins">0</span>
+              </div>
+              <div class="hof-card rank-2">
+                <span class="hof-medal">🥈</span>
+                <span class="hof-name">---</span>
+                <span class="hof-wins">0</span>
+              </div>
+              <div class="hof-card rank-3">
+                <span class="hof-medal">🥉</span>
+                <span class="hof-name">---</span>
+                <span class="hof-wins">0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SINGLE SLIM CONTEXTUAL BAR (Goal / Boss HP / Teams / Vote) -->
+          <div id="contextBar" class="context-bar mode-goal">
+            <div class="context-fill" id="contextFill"></div>
+            <div class="context-label" id="contextLabel">❤️ Meta del Chat: 0 / 200 → ¡Lluvia de Bonus!</div>
+          </div>
+        </header>
+
+        <!-- EVENT BANNER (center-top transient) -->
+        <div id="eventBanner" class="event-banner hidden"></div>
+
+        <!-- ANIME SPECIAL MOVE CUT-IN CINEMATIC -->
+        <div id="cutinOverlay" class="cutin-overlay hidden" aria-hidden="true">
+          <div class="cutin-band">
+            <div class="cutin-speedlines"></div>
+            <div id="cutinAvatar" class="cutin-avatar"></div>
+            <div class="cutin-text">
+              <div id="cutinKicker" class="cutin-kicker">MOVIMIENTO ESPECIAL</div>
+              <div id="cutinTitle" class="cutin-title">¡EMBISTE COMETA!</div>
+              <div id="cutinUser" class="cutin-user">SakuraFan</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CALL TO ACTION BADGE -->
+        <div class="cta-chip" id="ctaChip">
+          <span class="live-dot"></span>
+          <span id="ctaText">Comenta o dale ❤️ para entrar a la Isla Kawaii</span>
+        </div>
+
+        <!-- WINNER SPOTLIGHT / COUNTDOWN OVERLAY -->
+        <div id="roundOverlay" class="round-overlay hidden">
+          <div class="round-overlay-card">
+            <div id="overlayKicker" class="overlay-kicker">✨ ÚLTIMO EN PIE ✨</div>
+            <div id="overlayAvatar" class="overlay-avatar"></div>
+            <div id="overlayTitle" class="overlay-title">CAMPEÓN</div>
+            <div id="overlaySub" class="overlay-sub">Siguiente ronda en 5s</div>
+          </div>
+        </div>
+
+        <!-- BOTTOM HUD (~20%) -->
+        <footer class="bottom-hud">
+          <div class="gift-legend">
+            <div class="gift-card t1">
+              <div class="gift-icon">🌹</div>
+              <div class="gift-cost">1+</div>
+              <div class="gift-effect">Burbuja / Revive</div>
+            </div>
+            <div class="gift-card t2">
+              <div class="gift-icon">🍦</div>
+              <div class="gift-cost">5+</div>
+              <div class="gift-effect">Estrellas x2</div>
+            </div>
+            <div class="gift-card t3">
+              <div class="gift-icon">🍩</div>
+              <div class="gift-cost">30+</div>
+              <div class="gift-effect">5 Clones + Rayo</div>
+            </div>
+            <div class="gift-card t4">
+              <div class="gift-icon">🌟</div>
+              <div class="gift-cost">200+</div>
+              <div class="gift-effect">LLUVIA ESTELAR</div>
+            </div>
+          </div>
+
+          <div class="commentator-dock" id="commentatorDock">
+            <div class="commentator-header">
+              <div class="announcer-badge">
+                <span class="mic-icon">🎙️</span>
+                <span>NARRADOR IA</span>
+              </div>
+              <div class="equalizer" id="equalizer" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span>
+              </div>
+              <div class="ws-indicator" id="wsIndicator" title="Estado de conexión"></div>
+            </div>
+            <div class="subtitle-box">
+              <p id="subtitleText" class="subtitle-text">
+                ¡Bienvenidos a la Isla Kawaii 3D! Comenta para aparecer y lucha por la corona dorada.
+              </p>
+            </div>
+          </div>
+        </footer>
+
+        <!-- AUDIO UNLOCK PILL (shown only if autoplay blocked) -->
+        <button id="audioUnlockBtn" class="audio-unlock-btn hidden" type="button">
+          🔊 Activar Audio
+        </button>
+      </div>
+    </div>
+
+    <script type="module" src="/overlay/app.js"></script>
+  </body>
+</html>

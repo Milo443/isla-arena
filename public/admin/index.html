@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin & Simulador — La Arena del Chat</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff8fab'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/admin/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">🔥</span>
+        <div>
+          <h1>La Arena del Chat — Panel de Control</h1>
+          <p class="subtitle">Simulador local + Conexión TikTok Live + Narrador IA</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="serverBadge" class="status-pill offline">WS Desconectado</span>
+        <a href="/overlay" target="_blank" rel="noopener" class="btn btn-outline">Abrir /overlay ↗</a>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- LEFT COLUMN: CONTROLS -->
+      <section class="controls-col">
+        <!-- TIKTOK CONNECTION -->
+        <div class="card">
+          <div class="card-head">
+            <h2>1. Conexión TikTok Live</h2>
+            <span id="ttStatusPill" class="status-pill offline">Desconectado</span>
+          </div>
+          <div class="row">
+            <input id="ttUsername" type="text" placeholder="@tu_usuario_tiktok" autocomplete="off" />
+            <button id="ttConnectBtn" class="btn btn-primary" type="button">Conectar</button>
+            <button id="ttDisconnectBtn" class="btn btn-secondary" type="button">Desconectar</button>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric">
+              <span class="metric-label">Espectadores</span>
+              <span id="metricViewers" class="metric-value">0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Rondas</span>
+              <span id="metricRounds" class="metric-value">0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Regalos</span>
+              <span id="metricGifts" class="metric-value">0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Monedas</span>
+              <span id="metricCoins" class="metric-value gold">0</span>
+            </div>
+          </div>
+          <p id="ttErrorMsg" class="error-text hidden"></p>
+        </div>
+
+        <!-- SIMULATOR -->
+        <div class="card">
+          <div class="card-head">
+            <h2>2. Simulador de Directo (sin estar en vivo)</h2>
+            <label class="switch-inline">
+              <input id="autoDemoToggle" type="checkbox" />
+              <span>🔥 Auto-Demo</span>
+            </label>
+          </div>
+
+          <div class="row">
+            <input id="simUserInput" type="text" placeholder="Nombre del jugador (ej. Carlos)" value="Carlos" />
+            <label class="check-inline">
+              <input id="simRandomUser" type="checkbox" checked />
+              <span>Aleatorio</span>
+            </label>
+          </div>
+
+          <div class="btn-grid-3">
+            <button class="btn btn-secondary" data-sim="chat" type="button">💬 Comentar / Entrar</button>
+            <button class="btn btn-secondary" data-sim="like" type="button">❤️ +10 Likes</button>
+            <button class="btn btn-secondary" data-sim="follow" type="button">➕ Follow</button>
+          </div>
+          <div class="btn-grid-2">
+            <button class="btn btn-secondary btn-small" id="simJoinBtn" type="button">👋 Entrada (MEMBER)</button>
+            <button class="btn btn-t2 btn-small" id="happyHourBtn" type="button">✨ Activar Hora Feliz</button>
+          </div>
+
+          <div class="divider-label">Comandos de chat y Cofre</div>
+          <div class="btn-grid-5">
+            <button class="btn btn-secondary btn-small" data-cmd="!dash" type="button">💨 !dash</button>
+            <button class="btn btn-secondary btn-small" data-cmd="!salto" type="button">🦘 !salto</button>
+            <button class="btn btn-secondary btn-small" data-cmd="!foco" type="button">🎯 !foco</button>
+            <button class="btn btn-secondary btn-small" data-cmd="!gorro" type="button">🎩 !gorro</button>
+            <button class="btn btn-t2 btn-small" id="simChestBtn" type="button">🎁 Cofre</button>
+          </div>
+
+          <div class="divider-label">Regalos por nivel</div>
+          <div class="btn-grid-2">
+            <button class="btn btn-t1" data-gift="1" data-name="Rosa" type="button">
+              🌹 Tier 1 (1 moneda) <small>Burbuja / Revive</small>
+            </button>
+            <button class="btn btn-t2" data-gift="10" data-name="Helado Turbo" type="button">
+              🍦 Tier 2 (10 monedas) <small>Embiste Cometa + Estrellas</small>
+            </button>
+            <button class="btn btn-t3" data-gift="50" data-name="Dona Suprema" type="button">
+              🍩 Tier 3 (50 monedas) <small>Vórtice + 5 Clones + Rayo</small>
+            </button>
+            <button class="btn btn-t4" data-gift="500" data-name="Lluvia Estelar" type="button">
+              🌟 Tier 4 (500 monedas) <small>Cinemática Lluvia Estelar</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- ARENA & AI CONTROLS -->
+        <div class="card">
+          <div class="card-head">
+            <h2>3. Arena, IA y OBS</h2>
+            <span id="geminiBadge" class="mini-badge">Modo Plantillas</span>
+          </div>
+
+          <div class="toggles-grid">
+            <label class="toggle-box">
+              <input id="botsEnabled" type="checkbox" checked />
+              <span>🤖 Bots Auto-Fill</span>
+            </label>
+            <label class="toggle-box">
+              <input id="aiEnabled" type="checkbox" />
+              <span>🧠 Narrador Gemini</span>
+            </label>
+            <label class="toggle-box">
+              <input id="ttsEnabled" type="checkbox" checked />
+              <span>🔊 Voz TTS</span>
+            </label>
+            <label class="toggle-box">
+              <input id="musicEnabled" type="checkbox" checked />
+              <span>🎵 Música 8-bit</span>
+            </label>
+          </div>
+
+          <div class="row wrap-row">
+            <button id="resetRoundBtn" class="btn btn-secondary" type="button">🔄 Siguiente Ronda</button>
+            <button id="testVoiceBtn" class="btn btn-secondary" type="button">🎙️ Probar Voz</button>
+            <button id="resetLbBtn" class="btn btn-danger" type="button">🗑️ Reset Ranking</button>
+          </div>
+
+          <div class="divider-label">Fondo / Clima Dinámico</div>
+          <div class="btn-grid-4">
+            <button class="btn btn-secondary btn-small" data-theme="day" type="button">☀️ Día</button>
+            <button class="btn btn-secondary btn-small" data-theme="sunset" type="button">🌅 Atardecer</button>
+            <button class="btn btn-secondary btn-small" data-theme="sakura_storm" type="button">🌸 Sakura</button>
+            <button class="btn btn-secondary btn-small" data-theme="starfall" type="button">🌙 Noche</button>
+          </div>
+
+          <div class="divider-label">Forzar Modo de Ronda</div>
+          <div class="btn-grid-5">
+            <button class="btn btn-secondary btn-small" data-mode="boss" type="button">👑 Boss</button>
+            <button class="btn btn-secondary btn-small" data-mode="teams" type="button">🌸 Equipos</button>
+            <button class="btn btn-secondary btn-small" data-mode="classic" data-mod="ice" type="button">❄️ Hielo</button>
+            <button class="btn btn-secondary btn-small" data-mode="classic" data-mod="low_gravity" type="button">🌙 Gravedad</button>
+            <button class="btn btn-secondary btn-small" data-mode="classic" data-mod="bombs" type="button">💣 Bombas</button>
+          </div>
+
+          <div class="obs-copy-row">
+            <input id="obsUrlInput" type="text" readonly />
+            <button id="copyObsBtn" class="btn btn-primary" type="button">Copiar URL OBS</button>
+          </div>
+        </div>
+
+        <!-- LIVE LOG -->
+        <div class="card log-card">
+          <div class="card-head">
+            <h2>4. Registro en Vivo</h2>
+            <span id="arenaMiniStatus" class="mini-badge">Ronda #1</span>
+          </div>
+          <div id="eventLog" class="event-log"></div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: LIVE 9:16 PREVIEW -->
+      <aside class="preview-col">
+        <div class="preview-card">
+          <div class="preview-head">
+            <span>Vista previa OBS (9:16)</span>
+            <button id="reloadPreviewBtn" class="btn btn-small btn-secondary" type="button">Recargar</button>
+          </div>
+          <div class="phone-frame">
+            <iframe id="overlayFrame" src="/overlay?preview=1" title="Vista previa La Arena del Chat"></iframe>
+          </div>
+          <p class="preview-hint">Haz clic dentro del recuadro para activar el sonido en la vista previa.</p>
+        </div>
+      </aside>
+    </main>
+
+    <script src="/admin/app.js"></script>
+  </body>
+</html>
